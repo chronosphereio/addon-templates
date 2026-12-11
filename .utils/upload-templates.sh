@@ -53,7 +53,13 @@ aws s3 cp \
 
 
 echo "Generating and uploading manifest..."
-python3 .utils/generate-manifest-json.py > "$MANIFEST_TMP"
+# The manifest script needs PyYAML, which the CI host's python3 may not have.
+# PyYAML 6.0.3 is the last release that still supports Python 3.9.
+VENV_DIR=$(mktemp -d)
+python3 -m venv "$VENV_DIR"
+"$VENV_DIR/bin/pip" install --quiet --disable-pip-version-check "PyYAML==6.0.3"
+"$VENV_DIR/bin/python" .utils/generate-manifest-json.py > "$MANIFEST_TMP"
+rm -rf "$VENV_DIR"
 
 aws s3 cp \
   "$MANIFEST_TMP" \
